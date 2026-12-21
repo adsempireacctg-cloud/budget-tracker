@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lovely's Budget & Debt Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Monthly Reports -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            rosebrand: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              300: '#fda4af',
+              400: '#fb7185',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#dc2626',
+              800: '#b91c1c',
+              900: '#881337',
+            },
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(185, 28, 28, 0.08), 0 2px 6px -1px rgba(185, 28, 28, 0.04)',
+            card: '0 2px 12px -2px rgba(136, 19, 55, 0.06), 0 1px 3px rgba(0,0,0,0.03)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #fff1f2 0%, #ffffff 45%, #ffe4e6 100%);
+      min-height: 100vh;
+    }
+    /* Custom scrollbar for a refined look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fff1f2;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #fda4af;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #dc2626;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #b91c1c, #dc2626);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(185, 28, 28, 0.25);
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Smooth modal backdrop */
+    .modal-backdrop {
+      background-color: rgba(136, 19, 55, 0.28);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Main App Shell -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar Navigation (Desktop) & Top Bar (Mobile) -->
+    <aside class="w-full lg:w-64 xl:w-72 bg-white/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-rose-100 flex-shrink-0 lg:min-h-screen flex flex-col sticky top-0 z-30 shadow-sm">
+      <!-- Brand Header -->
+      <div class="px-5 py-4 lg:py-6 flex items-center justify-between lg:block border-b border-rose-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-700 to-rose-500 flex items-center justify-center text-white shadow-md">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-display font-bold text-base lg:text-lg text-red-900 leading-tight">Lovely's Tracker</h1>
+            <p class="text-[11px] font-medium text-rose-500">Budget &amp; Debt Dashboard</p>
+          </div>
+        </div>
+        <!-- Mobile Menu Toggle -->
+        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg bg-rose-50 text-red-700 hover:bg-rose-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="sidebar-nav" class="hidden lg:flex flex-col gap-1.5 p-4 flex-1">
+        <button data-tab="dashboard" class="nav-btn tab-active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          Dashboard &amp; Reports
+        </button>
+        <button data-tab="transactions" class="nav-btn text-slate-600 hover:bg-rose-50 hover:text-red-700 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          Income &amp; Expenses
+        </button>
+        <button data-tab="debts" class="nav-btn text-slate-600 hover:bg-rose-50 hover:text-red-700 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+          <span class="flex-1">Debt Tracker &amp; Due Dates</span>
+          <span id="nav-debt-badge" class="hidden px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700">0</span>
+        </button>
+        <button data-tab="calendar" class="nav-btn text-slate-600 hover:bg-rose-50 hover:text-red-700 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          Calendar Due Dates
+        </button>
+        <button data-tab="categories" class="nav-btn text-slate-600 hover:bg-rose-50 hover:text-red-700 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          Category Manager
+        </button>
+        <button data-tab="archived" class="nav-btn text-slate-600 hover:bg-rose-50 hover:text-red-700 flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-left">
+          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+          </svg>
+          Archived
+        </button>
+
+        <!-- Data Backup Controls -->
+        <div class="mt-auto pt-6 border-t border-rose-100 space-y-2">
+          <p class="px-2 text-[11px] font-bold uppercase tracking-wider text-rose-400">Backup &amp; Data</p>
+          <button onclick="exportBackupJSON()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-red-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export Backup (JSON)
+          </button>
+          <label class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-rose-50 hover:text-red-700 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Import Backup (JSON)
+            <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importBackupJSON(event)" />
+          </label>
+          <button onclick="confirmResetDemoData()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-red-50 hover:text-red-800 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Reset Demo Data
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Header with Month Selector & Sync Button -->
+      <header class="bg-white/80 backdrop-blur-md border-b border-rose-100 px-4 sm:px-6 lg:px-8 py-4 sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 id="page-title" class="font-display font-bold text-xl sm:text-2xl text-red-900">Dashboard &amp; Reports</h2>
+          <p id="page-subtitle" class="text-xs sm:text-sm text-slate-500">Overview of your monthly finances, charts, and upcoming debts.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Month Selector -->
+          <div class="flex items-center bg-rose-50 border border-rose-200 rounded-xl p-1 shadow-sm">
+            <button onclick="changeMonth(-1)" title="Previous Month" class="p-1.5 rounded-lg text-red-700 hover:bg-white transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <span id="current-month-label" class="px-3 text-sm font-bold text-red-900 min-w-[132px] text-center">December 2026</span>
+            <button onclick="changeMonth(1)" title="Next Month" class="p-1.5 rounded-lg text-red-700 hover:bg-white transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Sync / Carry Forward Button -->
+          <button onclick="openSyncModal()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 text-red-700 hover:bg-rose-50 text-xs sm:text-sm font-semibold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span class="hidden sm:inline">Sync from Prev Month</span>
+            <span class="sm:hidden">Sync</span>
+          </button>
+
+          <!-- Quick Add Button -->
+          <button onclick="openTransactionModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-rose-600 hover:from-red-800 hover:to-rose-700 text-white text-xs sm:text-sm font-semibold shadow-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Add Entry
+          </button>
+        </div>
+      </header>
+
+      <!-- Tab Panels Container -->
+      <div class="p-4 sm:p-6 lg:p-8 flex-1 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ==================== TAB 1: DASHBOARD & REPORTS ==================== -->
+        <section id="tab-dashboard" class="tab-panel fade-in space-y-6">
+          <!-- KPI Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+            <!-- Total Income -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Income</span>
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                </span>
+              </div>
+              <div id="kpi-income" class="font-display font-bold text-2xl text-slate-900">₱0.00</div>
+              <div id="kpi-income-count" class="text-xs text-emerald-600 font-medium mt-1">0 entries this month</div>
+            </div>
+
+            <!-- Total Expenses -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Expenses</span>
+                <span class="w-9 h-9 rounded-xl bg-rose-50 text-red-600 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
+                </span>
+              </div>
+              <div id="kpi-expense" class="font-display font-bold text-2xl text-slate-900">₱0.00</div>
+              <div id="kpi-expense-count" class="text-xs text-rose-600 font-medium mt-1">0 entries this month</div>
+            </div>
+
+            <!-- Net Balance -->
+            <div class="bg-gradient-to-br from-red-700 to-rose-600 rounded-2xl p-5 shadow-md text-white flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wide text-rose-100">Net Balance</span>
+                <span class="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+              </div>
+              <div id="kpi-balance" class="font-display font-bold text-2xl">₱0.00</div>
+              <div id="kpi-savings-rate" class="text-xs text-rose-100 font-medium mt-1">Income minus Expenses</div>
+            </div>
+
+            <!-- Total Remaining Debt -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Remaining Debt</span>
+                <span class="w-9 h-9 rounded-xl bg-red-50 text-red-700 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                </span>
+              </div>
+              <div id="kpi-debt" class="font-display font-bold text-2xl text-red-800">₱0.00</div>
+              <div id="kpi-debt-progress" class="text-xs text-slate-500 font-medium mt-1">0% overall paid off</div>
+            </div>
+
+            <!-- Upcoming Due Debts -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Due Alerts</span>
+                <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+              </div>
+              <div id="kpi-due-count" class="font-display font-bold text-2xl text-slate-900">0</div>
+              <div id="kpi-due-detail" class="text-xs text-amber-600 font-medium mt-1">Overdue or due within 7 days</div>
+            </div>
+          </div>
+
+          <!-- Separate Income & Expense Graphs -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Monthly Income Breakdown -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-rose-100">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-display font-bold text-base text-red-900">Monthly Income Breakdown</h3>
+                  <p class="text-xs text-slate-500">Income grouped by personalized category</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">Income</span>
+              </div>
+              <div class="relative h-64">
+                <canvas id="incomeChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Monthly Expense Breakdown -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-rose-100">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-display font-bold text-base text-red-900">Monthly Expense Breakdown</h3>
+                  <p class="text-xs text-slate-500">Expenses grouped by personalized category</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-red-700">Expense</span>
+              </div>
+              <div class="relative h-64">
+                <canvas id="expenseChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Chart & Upcoming Debt Alerts -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Income vs Expenses Comparison -->
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-rose-100">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-display font-bold text-base text-red-900">Monthly Comparison: Income vs. Expenses</h3>
+                  <p class="text-xs text-slate-500">Cash flow summary for the selected month</p>
+                </div>
+              </div>
+              <div class="relative h-64">
+                <canvas id="comparisonChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Urgent Debt Due-Date Reminders -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-soft border border-rose-100 flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="font-display font-bold text-base text-red-900">Due-Date Reminders</h3>
+                  <p class="text-xs text-slate-500">Overdue &amp; upcoming debts</p>
+                </div>
+                <button onclick="switchTab('debts')" class="text-xs font-semibold text-red-700 hover:underline">View All</button>
+              </div>
+              <div id="dashboard-due-list" class="space-y-3 flex-1 overflow-y-auto max-h-64 pr-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: INCOME & EXPENSES ==================== -->
+        <section id="tab-transactions" class="tab-panel hidden fade-in space-y-5">
+          <!-- Controls Toolbar -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft border border-rose-100 flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <button onclick="openTransactionModal('income')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">+ Add Income</button>
+                <button onclick="openTransactionModal('expense')" class="px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">+ Add Expense</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="exportCSV(false)" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-red-800 text-xs font-semibold transition">Export Month CSV</button>
+                <button onclick="exportCSV(true)" class="px-3 py-2 rounded-xl bg-white border border-rose-200 hover:bg-rose-50 text-slate-700 text-xs font-semibold transition">Export All CSV</button>
+              </div>
+            </div>
+
+            <!-- Filters & Search -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-rose-100">
+              <input id="tx-search" type="text" placeholder="Search title or notes..." oninput="renderTransactions()" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+              <select id="tx-filter-type" onchange="renderTransactions()" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white">
+                <option value="all">All Types</option>
+                <option value="income">Income Only</option>
+                <option value="expense">Expense Only</option>
+              </select>
+              <select id="tx-filter-category" onchange="renderTransactions()" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white">
+                <option value="all">All Categories</option>
+              </select>
+              <select id="tx-sort" onchange="renderTransactions()" class="w-full px-3.5 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400 bg-white">
+                <option value="date-desc">Date (Newest First)</option>
+                <option value="date-asc">Date (Oldest First)</option>
+                <option value="amount-desc">Amount (High to Low)</option>
+                <option value="amount-asc">Amount (Low to High)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="bg-white rounded-2xl shadow-soft border border-rose-100 overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-rose-50/70 border-b border-rose-100 text-[11px] font-bold uppercase tracking-wider text-red-900">
+                    <th class="px-5 py-3.5">Date</th>
+                    <th class="px-5 py-3.5">Title &amp; Notes</th>
+                    <th class="px-5 py-3.5">Category</th>
+                    <th class="px-5 py-3.5">Type</th>
+                    <th class="px-5 py-3.5 text-right">Amount</th>
+                    <th class="px-5 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tx-table-body" class="divide-y divide-rose-50 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+            <div id="tx-empty-state" class="hidden py-12 text-center">
+              <p class="text-slate-400 font-medium text-sm">No transactions found for this month matching your filters.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: DEBT TRACKER & DUE DATES ==================== -->
+        <section id="tab-debts" class="tab-panel hidden fade-in space-y-5">
+          <!-- Controls Toolbar -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-soft border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="openDebtModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-700 to-rose-600 hover:from-red-800 hover:to-rose-700 text-white text-sm font-semibold shadow-sm transition">+ Add New Debt</button>
+              <span id="debt-summary-pill" class="px-3 py-1.5 rounded-full bg-rose-50 text-red-800 text-xs font-semibold">0 active debts</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-500">Sort by:</label>
+              <select id="debt-sort" onchange="renderDebts()" class="px-3 py-2 rounded-xl border border-rose-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400">
+                <option value="due-asc">Due Date (Soonest)</option>
+                <option value="balance-desc">Remaining Balance (High → Low)</option>
+                <option value="balance-asc">Remaining Balance (Low → High)</option>
+                <option value="name-asc">Name (A → Z)</option>
+                <option value="progress-desc">Payment Progress (High → Low)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Debt Cards Grid -->
+          <div id="debts-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <!-- Populated by JS -->
+          </div>
+          <div id="debts-empty-state" class="hidden bg-white rounded-2xl p-12 text-center shadow-soft border border-rose-100">
+            <p class="text-slate-400 font-medium text-sm">No debts tracked yet. Click "+ Add New Debt" to get started!</p>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: CALENDAR DUE DATES ==================== -->
+        <section id="tab-calendar" class="tab-panel hidden fade-in space-y-5">
+          <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-soft border border-rose-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 id="calendar-month-title" class="font-display font-bold text-lg text-red-900">December 2026 — Debt Due Dates</h3>
+                <p class="text-xs text-slate-500">Click any date or debt pill to view details and record a payment.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span> Overdue / Due Today</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Upcoming</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Paid Off</span>
+              </div>
+            </div>
+
+            <!-- Days of Week Header -->
+            <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] font-bold uppercase text-rose-500 mb-2">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: CATEGORY MANAGER ==================== -->
+        <section id="tab-categories" class="tab-panel hidden fade-in space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Income Categories -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col">
+              <h3 class="font-display font-bold text-base text-emerald-700 mb-1">Income Categories</h3>
+              <p class="text-xs text-slate-500 mb-4">Personalize your income sources</p>
+              <form onsubmit="addCategory(event, 'income')" class="flex gap-2 mb-4">
+                <input id="new-cat-income" type="text" required placeholder="Add income category..." class="flex-1 px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Add</button>
+              </form>
+              <ul id="cat-list-income" class="space-y-2 flex-1"></ul>
+            </div>
+
+            <!-- Expense Categories -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col">
+              <h3 class="font-display font-bold text-base text-red-700 mb-1">Expense Categories</h3>
+              <p class="text-xs text-slate-500 mb-4">Personalize your spending buckets</p>
+              <form onsubmit="addCategory(event, 'expense')" class="flex gap-2 mb-4">
+                <input id="new-cat-expense" type="text" required placeholder="Add expense category..." class="flex-1 px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold">Add</button>
+              </form>
+              <ul id="cat-list-expense" class="space-y-2 flex-1"></ul>
+            </div>
+
+            <!-- Debt Categories -->
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col">
+              <h3 class="font-display font-bold text-base text-rose-700 mb-1">Debt Categories</h3>
+              <p class="text-xs text-slate-500 mb-4">Personalize your debt &amp; loan types</p>
+              <form onsubmit="addCategory(event, 'debt')" class="flex gap-2 mb-4">
+                <input id="new-cat-debt" type="text" required placeholder="Add debt category..." class="flex-1 px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-400" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Add</button>
+              </form>
+              <ul id="cat-list-debt" class="space-y-2 flex-1"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: ARCHIVED ==================== -->
+        <section id="tab-archived" class="tab-panel hidden fade-in space-y-6">
+          <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100">
+            <h3 class="font-display font-bold text-base text-red-900">Archived Completed Debts &amp; Expenses</h3>
+            <p class="text-xs text-slate-500 mt-1">Completed debts and archived expenses are kept here safely. You can restore or permanently delete them anytime.</p>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100">
+              <h4 class="font-display font-bold text-sm text-red-800 mb-3">Archived Debts</h4>
+              <div id="archived-debts-list" class="space-y-3"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100">
+              <h4 class="font-display font-bold text-sm text-rose-800 mb-3">Archived Expenses</h4>
+              <div id="archived-expenses-list" class="space-y-3"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Transaction Modal (Add / Edit) -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-100 w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-gradient-to-r from-red-700 to-rose-600 text-white flex items-center justify-between">
+        <h3 id="tx-modal-title" class="font-display font-bold text-base">Add Transaction</h3>
+        <button onclick="closeModal('tx-modal')" class="text-rose-100 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <form id="tx-form" onsubmit="saveTransaction(event)" class="p-6 space-y-4">
+        <input type="hidden" id="tx-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Type</label>
+            <select id="tx-type" onchange="populateTxCategoryDropdown()" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400">
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₱)</label>
+            <input id="tx-amount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Title / Description</label>
+          <input id="tx-title" type="text" required placeholder="e.g., Monthly Salary, Grocery Run" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+            <input id="tx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="tx-category" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notes (Optional)</label>
+          <textarea id="tx-notes" rows="2" placeholder="Additional details..." class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('tx-modal')" class="px-4 py-2 rounded-xl border border-rose-200 text-slate-600 text-sm font-semibold hover:bg-rose-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold shadow-sm">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Debt Modal (Add / Edit) -->
+  <div id="debt-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-100 w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-gradient-to-r from-red-700 to-rose-600 text-white flex items-center justify-between">
+        <h3 id="debt-modal-title" class="font-display font-bold text-base">Add Debt</h3>
+        <button onclick="closeModal('debt-modal')" class="text-rose-100 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <form id="debt-form" onsubmit="saveDebt(event)" class="p-6 space-y-4">
+        <input type="hidden" id="debt-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Debt Name / Lender</label>
+          <input id="debt-name" type="text" required placeholder="e.g., BPI Credit Card, Home Loan" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="debt-category" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Due Date</label>
+            <input id="debt-due" type="date" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Original Balance (₱)</label>
+            <input id="debt-original" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Remaining Balance (₱)</label>
+            <input id="debt-remaining" type="number" step="0.01" min="0" required placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Minimum / Planned Payment (₱)</label>
+          <input id="debt-min-payment" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Until When / End Date (Optional — syncs to Calendar)</label>
+          <input id="debt-end-date" type="date" class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notes (Optional)</label>
+          <textarea id="debt-notes" rows="2" placeholder="Account notes or reminders..." class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-red-400"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('debt-modal')" class="px-4 py-2 rounded-xl border border-rose-200 text-slate-600 text-sm font-semibold hover:bg-rose-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold shadow-sm">Save Debt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Debt Payment Modal -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-100 w-full max-w-sm overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Record Debt Payment</h3>
+        <button onclick="closeModal('payment-modal')" class="text-emerald-100 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitDebtPayment(event)" class="p-6 space-y-4">
+        <input type="hidden" id="pay-debt-id" />
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-100">
+          <div id="pay-debt-name" class="font-bold text-sm text-red-900">Debt Name</div>
+          <div id="pay-debt-rem" class="text-xs text-slate-600 mt-0.5">Remaining: ₱0.00</div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Amount (₱)</label>
+          <input id="pay-amount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Date</label>
+          <input id="pay-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-rose-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+          <input id="pay-log-expense" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500" />
+          Also log this payment as an Expense transaction
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('payment-modal')" class="px-4 py-2 rounded-xl border border-rose-200 text-slate-600 text-sm font-semibold hover:bg-rose-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm">Confirm Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Calendar Day Details Modal -->
+  <div id="calendar-day-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-100 w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-gradient-to-r from-red-700 to-rose-600 text-white flex items-center justify-between">
+        <h3 id="cal-modal-date" class="font-display font-bold text-base">Debts Due</h3>
+        <button onclick="closeModal('calendar-day-modal')" class="text-rose-100 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="cal-modal-body" class="p-6 space-y-3 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Sync from Previous Month Modal -->
+  <div id="sync-modal" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-rose-100 w-full max-w-md overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-gradient-to-r from-red-700 to-rose-600 text-white flex items-center justify-between">
+        <h3 class="font-display font-bold text-base">Sync from Previous Month</h3>
+        <button onclick="closeModal('sync-modal')" class="text-rose-100 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p class="text-sm text-slate-600">
+          Carry forward your budget setup into <strong id="sync-target-month" class="text-red-800">December 2026</strong> without duplicating actual past transactions.
+        </p>
+        <div class="space-y-3">
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-rose-100 bg-rose-50/50 cursor-pointer">
+            <input id="sync-opt-categories" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-red-700" />
+            <div>
+              <div class="text-sm font-semibold text-slate-800">Ensure personalized categories are active</div>
+              <div class="text-xs text-slate-500">All Income, Expense, and Debt categories stay synced globally.</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-3 p-3 rounded-xl border border-rose-100 bg-rose-50/50 cursor-pointer">
+            <input id="sync-opt-debts" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-red-700" />
+            <div>
+              <div class="text-sm font-semibold text-slate-800">Advance unpaid debt due dates to this month</div>
+              <div class="text-xs text-slate-500">Moves any unpaid debt whose due date is in the previous month forward by 1 month so it appears on this month's calendar.</div>
+            </div>
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeModal('sync-modal')" class="px-4 py-2 rounded-xl border border-rose-200 text-slate-600 text-sm font-semibold hover:bg-rose-50">Cancel</button>
+          <button onclick="runMonthSync()" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold shadow-sm">Sync Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    const STORAGE_KEY = 'lovely_budget_debt_tracker_v1';
+
+    // Default Categories
+    const DEFAULT_CATEGORIES = {
+      income: ['Salary', 'Freelance', 'Bonus', 'Side Hustle', 'Other'],
+      expense: ['Food & Dining', 'Bills & Utilities', 'Groceries', 'Transportation', 'Shopping', 'Health', 'Entertainment', 'Other'],
+      debt: ['Credit Card', 'Personal Loan', 'Car Loan', 'Home Loan', 'Buy Now Pay Later', 'Family/Friends', 'Other']
+    };
+
+    // App State
+    let appState = {
+      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      transactions: [],
+      debts: [],
+      syncedMonths: []
+    };
+
+    // Current selected month (defaults to December 2026 based on context)
+    let currentYear = 2026;
+    let currentMonth = 11; // 0-indexed (11 = December)
+
+    // Chart.js instances
+    let incomeChartInst = null;
+    let expenseChartInst = null;
+    let comparisonChartInst = null;
+
+    // Formatting Helpers
+    const formatPHP = (num) => {
+      const val = Number(num) || 0;
+      return '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    const getMonthKey = (y = currentYear, m = currentMonth) => {
+      return `${y}-${String(m + 1).padStart(2, '0')}`;
+    };
+
+    const getMonthLabel = (y = currentYear, m = currentMonth) => {
+      return new Date(y, m, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+    };
+
+    const getTodayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+    // Demo Data Generator
+    function createDemoData() {
+      const mk = getMonthKey(2026, 11); // December 2026
+      const prevMk = getMonthKey(2026, 10); // November 2026
+      return {
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        transactions: [
+          { id: uid(), type: 'income', title: '15th Payday Salary', amount: 28000, date: `${mk}-15`, category: 'Salary', notes: 'Main job payout' },
+          { id: uid(), type: 'income', title: 'Christmas Bonus', amount: 15000, date: `${mk}-10`, category: 'Bonus', notes: 'Holiday bonus' },
+          { id: uid(), type: 'income', title: 'UI Design Freelance', amount: 8500, date: `${mk}-06`, category: 'Freelance', notes: 'Landing page project' },
+          { id: uid(), type: 'expense', title: 'Electric & Water Bills', amount: 4200, date: `${mk}-05`, category: 'Bills & Utilities', notes: 'Meralco + Water' },
+          { id: uid(), type: 'expense', title: 'Monthly Groceries', amount: 6500, date: `${mk}-08`, category: 'Groceries', notes: 'SM Supermarket' },
+          { id: uid(), type: 'expense', title: 'Holiday Gifts & Clothes', amount: 4800, date: `${mk}-12`, category: 'Shopping', notes: 'Christmas shopping' },
+          { id: uid(), type: 'expense', title: 'Dinner Out with Family', amount: 2150, date: `${mk}-14`, category: 'Food & Dining', notes: 'Weekend treat' },
+          { id: uid(), type: 'expense', title: 'Fuel & Grab Rides', amount: 1900, date: `${mk}-16`, category: 'Transportation', notes: 'Commute' },
+          { id: uid(), type: 'income', title: 'November Salary', amount: 28000, date: `${prevMk}-15`, category: 'Salary', notes: 'Previous month' }
+        ],
+        debts: [
+          { id: uid(), name: 'BPI Credit Card', category: 'Credit Card', originalBalance: 45000, remainingBalance: 18500, dueDate: `${mk}-20`, minPayment: 5000, notes: 'Pay before due date to avoid interest' },
+          { id: uid(), name: 'SPayLater (BNPL)', category: 'Buy Now Pay Later', originalBalance: 12000, remainingBalance: 4000, dueDate: `${mk}-15`, minPayment: 2000, notes: 'December installment' },
+          { id: uid(), name: 'Personal Bank Loan', category: 'Personal Loan', originalBalance: 100000, remainingBalance: 62000, dueDate: `${mk}-28`, minPayment: 4500, notes: 'Monthly auto-debit reminder' },
+          { id: uid(), name: 'Sister Emergency Loan', category: 'Family/Friends', originalBalance: 8000, remainingBalance: 0, dueDate: `${mk}-05`, minPayment: 0, notes: 'Fully settled!' }
+        ],
+        syncedMonths: []
+      };
+    }
+
+    // Persistence
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            categories: parsed.categories || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            debts: Array.isArray(parsed.debts) ? parsed.debts : [],
+            syncedMonths: Array.isArray(parsed.syncedMonths) ? parsed.syncedMonths : []
+          };
+        } else {
+          appState = createDemoData();
+          saveState();
+        }
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        appState = createDemoData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+        showToast('Warning: Could not save to browser storage.', 'error');
+      }
+    }
+
+    // Toast Notifications (No alert() used!)
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-700 text-white border-red-800'
+        : type === 'info'
+          ? 'bg-rose-800 text-white border-rose-900'
+          : 'bg-emerald-600 text-white border-emerald-700';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold fade-in ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    // Navigation & Tabs
+    const TAB_META = {
+      dashboard: ['Dashboard & Reports', 'Overview of your monthly finances, charts, and upcoming debts.'],
+      transactions: ['Income & Expenses', 'Add, edit, filter, sort, and export your monthly transactions.'],
+      debts: ['Debt Tracker & Due Dates', 'Monitor balances, payoff progress, and due-date reminders.'],
+      calendar: ['Calendar Due Dates', 'Visualize debt due dates directly on the monthly calendar.'],
+      categories: ['Category Manager', 'Add, rename, or delete personalized categories.'],
+      archived: ['Archived', 'Completed debts and archived expenses stored for reference.']
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('tab-active');
+          btn.classList.remove('text-slate-600', 'hover:bg-rose-50', 'hover:text-red-700');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('text-slate-600', 'hover:bg-rose-50', 'hover:text-red-700');
+        }
+      });
+
+      document.getElementById('page-title').textContent = TAB_META[tabId][0];
+      document.getElementById('page-subtitle').textContent = TAB_META[tabId][1];
+
+      // Close mobile nav if open
+      const nav = document.getElementById('sidebar-nav');
+      if (window.innerWidth < 1024) nav.classList.add('hidden');
+
+      renderAll();
+    }
+
+    function changeMonth(delta) {
+      currentMonth += delta;
+      if (currentMonth > 11) {
+        currentMonth = 0;
+        currentYear++;
+      } else if (currentMonth < 0) {
+        currentMonth = 11;
+        currentYear--;
+      }
+      renderAll();
+    }
+
+    // Modal Helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Due Date Status Helper
+    function getDebtStatus(debt) {
+      if (Number(debt.remainingBalance) <= 0) {
+        return { key: 'paid', label: 'Paid Off', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200', pill: 'bg-emerald-500 text-white' };
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const due = new Date(debt.dueDate + 'T00:00:00');
+      const diffDays = Math.ceil((due - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return { key: 'overdue', label: `Overdue (${Math.abs(diffDays)}d)`, badge: 'bg-red-100 text-red-700 border-red-200', pill: 'bg-red-600 text-white' };
+      } else if (diffDays === 0) {
+        return { key: 'today', label: 'Due Today', badge: 'bg-orange-100 text-orange-700 border-orange-200', pill: 'bg-orange-500 text-white' };
+      } else if (diffDays <= 7) {
+        return { key: 'soon', label: `Due in ${diffDays}d`, badge: 'bg-rose-100 text-rose-700 border-rose-200', pill: 'bg-rose-500 text-white' };
+      }
+      return { key: 'upcoming', label: 'Upcoming', badge: 'bg-slate-100 text-slate-600 border-slate-200', pill: 'bg-rose-300 text-red-950' };
+    }
+
+    // Master Render
+    function renderAll() {
+      const label = getMonthLabel();
+      document.getElementById('current-month-label').textContent = label;
+      document.getElementById('calendar-month-title').textContent = `${label} — Debt Due Dates`;
+      document.getElementById('sync-target-month').textContent = label;
+
+      renderDashboard();
+      renderTxFilterCategories();
+      renderTransactions();
+      renderDebts();
+      renderCalendar();
+      renderCategories();
+      renderArchived();
+    }
+
+    // ==================== DASHBOARD & CHARTS ====================
+    function renderDashboard() {
+      const mk = getMonthKey();
+      const monthTx = appState.transactions.filter(t => !t.archived && t.date && t.date.startsWith(mk));
+      const incomes = monthTx.filter(t => t.type === 'income');
+      const expenses = monthTx.filter(t => t.type === 'expense');
+
+      const totalIncome = incomes.reduce((s, t) => s + Number(t.amount), 0);
+      const totalExpense = expenses.reduce((s, t) => s + Number(t.amount), 0);
+      const balance = totalIncome - totalExpense;
+
+      const activeDebts = appState.debts.filter(d => !d.archived);
+      const totalDebtOrig = activeDebts.reduce((s, d) => s + Number(d.originalBalance), 0);
+      const totalDebtRem = activeDebts.reduce((s, d) => s + Number(d.remainingBalance), 0);
+      const debtPaidPct = totalDebtOrig > 0 ? Math.round(((totalDebtOrig - totalDebtRem) / totalDebtOrig) * 100) : 0;
+
+      const urgentDebts = activeDebts.filter(d => {
+        const st = getDebtStatus(d).key;
+        return st === 'overdue' || st === 'today' || st === 'soon';
+      });
+
+      document.getElementById('kpi-income').textContent = formatPHP(totalIncome);
+      document.getElementById('kpi-income-count').textContent = `${incomes.length} entr${incomes.length === 1 ? 'y' : 'ies'} this month`;
+      document.getElementById('kpi-expense').textContent = formatPHP(totalExpense);
+      document.getElementById('kpi-expense-count').textContent = `${expenses.length} entr${expenses.length === 1 ? 'y' : 'ies'} this month`;
+      document.getElementById('kpi-balance').textContent = formatPHP(balance);
+      document.getElementById('kpi-savings-rate').textContent = totalIncome > 0
+        ? `${Math.round((balance / totalIncome) * 100)}% of income retained`
+        : 'Income minus Expenses';
+      document.getElementById('kpi-debt').textContent = formatPHP(totalDebtRem);
+      document.getElementById('kpi-debt-progress').textContent = `${debtPaidPct}% overall paid off`;
+      document.getElementById('kpi-due-count').textContent = urgentDebts.length;
+
+      const navBadge = document.getElementById('nav-debt-badge');
+      if (urgentDebts.length > 0) {
+        navBadge.textContent = urgentDebts.length;
+        navBadge.classList.remove('hidden');
+      } else {
+        navBadge.classList.add('hidden');
+      }
+
+      // Due-Date Reminders List
+      const dueListEl = document.getElementById('dashboard-due-list');
+      const unpaidDebts = appState.debts
+        .filter(d => Number(d.remainingBalance) > 0)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .slice(0, 6);
+
+      if (unpaidDebts.length === 0) {
+        dueListEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">All debts are paid off! Great job!</div>`;
+      } else {
+        dueListEl.innerHTML = unpaidDebts.map(d => {
+          const st = getDebtStatus(d);
+          return `
+            <div class="p-3 rounded-xl border border-rose-100 bg-rose-50/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-slate-800 truncate">${escapeHTML(d.name)}</div>
+                <div class="text-[11px] text-slate-500">Due: ${d.dueDate} • ${formatPHP(d.remainingBalance)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${st.badge}">${st.label}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Update Charts
+      renderCharts(incomes, expenses, totalIncome, totalExpense);
+    }
+
+    function renderCharts(incomes, expenses, totalIncome, totalExpense) {
+      // Group Income by Category
+      const incMap = {};
+      incomes.forEach(t => { incMap[t.category] = (incMap[t.category] || 0) + Number(t.amount); });
+      const incLabels = Object.keys(incMap);
+      const incValues = Object.values(incMap);
+
+      // Group Expense by Category
+      const expMap = {};
+      expenses.forEach(t => { expMap[t.category] = (expMap[t.category] || 0) + Number(t.amount); });
+      const expLabels = Object.keys(expMap);
+      const expValues = Object.values(expMap);
+
+      // 1. Income Chart (Bar)
+      const incCtx = document.getElementById('incomeChart').getContext('2d');
+      if (incomeChartInst) incomeChartInst.destroy();
+      incomeChartInst = new Chart(incCtx, {
+        type: 'bar',
+        data: {
+          labels: incLabels.length ? incLabels : ['No Income'],
+          datasets: [{
+            label: 'Income (₱)',
+            data: incValues.length ? incValues : [0],
+            backgroundColor: ['#059669', '#10b981', '#34d399', '#6ee7b7', '#a7f3d0'],
+            borderRadius: 8,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#fff1f2' }, ticks: { callback: v => '₱' + v.toLocaleString() } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 2. Expense Chart (Doughnut)
+      const expCtx = document.getElementById('expenseChart').getContext('2d');
+      if (expenseChartInst) expenseChartInst.destroy();
+      expenseChartInst = new Chart(expCtx, {
+        type: 'doughnut',
+        data: {
+          labels: expLabels.length ? expLabels : ['No Expenses'],
+          datasets: [{
+            data: expValues.length ? expValues : [1],
+            backgroundColor: expLabels.length
+              ? ['#b91c1c', '#dc2626', '#e11d48', '#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#881337']
+              : ['#f1f5f9'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => expLabels.length ? `${ctx.label}: ${formatPHP(ctx.raw)}` : 'No expenses this month'
+              }
+            }
+          }
+        }
+      });
+
+      // 3. Comparison Chart (Income vs Expenses)
+      const cmpCtx = document.getElementById('comparisonChart').getContext('2d');
+      if (comparisonChartInst) comparisonChartInst.destroy();
+      comparisonChartInst = new Chart(cmpCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Total Income', 'Total Expenses', 'Net Balance'],
+          datasets: [{
+            label: 'Amount (₱)',
+            data: [totalIncome, totalExpense, Math.max(0, totalIncome - totalExpense)],
+            backgroundColor: ['#10b981', '#dc2626', '#fb7185'],
+            borderRadius: 10,
+            maxBarThickness: 72
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#fff1f2' }, ticks: { callback: v => '₱' + v.toLocaleString() } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // ==================== TRANSACTIONS ====================
+    function renderTxFilterCategories() {
+      const sel = document.getElementById('tx-filter-category');
+      const current = sel.value;
+      const allCats = [...new Set([...appState.categories.income, ...appState.categories.expense])];
+      sel.innerHTML = `<option value="all">All Categories</option>` +
+        allCats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (allCats.includes(current)) sel.value = current;
+    }
+
+    function renderTransactions() {
+      const mk = getMonthKey();
+      const search = document.getElementById('tx-search').value.toLowerCase().trim();
+      const filterType = document.getElementById('tx-filter-type').value;
+      const filterCat = document.getElementById('tx-filter-category').value;
+      const sortBy = document.getElementById('tx-sort').value;
+
+      let list = appState.transactions.filter(t => !t.archived && t.date && t.date.startsWith(mk));
+      if (filterType !== 'all') list = list.filter(t => t.type === filterType);
+      if (filterCat !== 'all') list = list.filter(t => t.category === filterCat);
+      if (search) {
+        list = list.filter(t =>
+          (t.title || '').toLowerCase().includes(search) ||
+          (t.notes || '').toLowerCase().includes(search) ||
+          (t.category || '').toLowerCase().includes(search)
+        );
+      }
+
+      list.sort((a, b) => {
+        if (sortBy === 'date-desc') return b.date.localeCompare(a.date);
+        if (sortBy === 'date-asc') return a.date.localeCompare(b.date);
+        if (sortBy === 'amount-desc') return Number(b.amount) - Number(a.amount);
+        if (sortBy === 'amount-asc') return Number(a.amount) - Number(b.amount);
+        return 0;
+      });
+
+      const tbody = document.getElementById('tx-table-body');
+      const empty = document.getElementById('tx-empty-state');
+
+      if (list.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = list.map(t => {
+        const isInc = t.type === 'income';
+        return `
+          <tr class="hover:bg-rose-50/40 transition">
+            <td class="px-5 py-3.5 whitespace-nowrap text-xs font-medium text-slate-500">${t.date}</td>
+            <td class="px-5 py-3.5">
+              <div class="font-semibold text-slate-800">${escapeHTML(t.title)}</div>
+              ${t.notes ? `<div class="text-[11px] text-slate-400 truncate max-w-xs">${escapeHTML(t.notes)}</div>` : ''}
+            </td>
+            <td class="px-5 py-3.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-red-800 border border-rose-100">${escapeHTML(t.category)}</span>
+            </td>
+            <td class="px-5 py-3.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}">
+                ${isInc ? 'Income' : 'Expense'}
+              </span>
+            </td>
+            <td class="px-5 py-3.5 text-right font-bold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-red-700'}">
+              ${isInc ? '+' : '-'}${formatPHP(t.amount)}
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+              <button onclick="editTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-red-700 text-xs font-semibold">Edit</button>
+              ${!isInc ? `<button onclick="archiveTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold">Archive</button>` : ''}
+              <button onclick="deleteTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-red-50 text-slate-600 hover:text-red-700 text-xs font-semibold">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateTxCategoryDropdown(selectedCat = '') {
+      const type = document.getElementById('tx-type').value;
+      const cats = appState.categories[type] || ['Other'];
+      const sel = document.getElementById('tx-category');
+      sel.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (selectedCat && cats.includes(selectedCat)) sel.value = selectedCat;
+    }
+
+    function openTransactionModal(defaultType = 'expense') {
+      document.getElementById('tx-form').reset();
+      document.getElementById('tx-id').value = '';
+      document.getElementById('tx-modal-title').textContent = 'Add Transaction';
+      document.getElementById('tx-type').value = defaultType;
+      document.getElementById('tx-date').value = `${getMonthKey()}-15`;
+      populateTxCategoryDropdown();
+      openModal('tx-modal');
+    }
+
+    function editTransaction(id) {
+      const t = appState.transactions.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('tx-id').value = t.id;
+      document.getElementById('tx-modal-title').textContent = 'Edit Transaction';
+      document.getElementById('tx-type').value = t.type;
+      document.getElementById('tx-amount').value = t.amount;
+      document.getElementById('tx-title').value = t.title;
+      document.getElementById('tx-date').value = t.date;
+      document.getElementById('tx-notes').value = t.notes || '';
+      populateTxCategoryDropdown(t.category);
+      openModal('tx-modal');
+    }
+
+    function saveTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById('tx-id').value;
+      const data = {
+        id: id || uid(),
+        type: document.getElementById('tx-type').value,
+        amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+        title: document.getElementById('tx-title').value.trim(),
+        date: document.getElementById('tx-date').value,
+        category: document.getElementById('tx-category').value,
+        notes: document.getElementById('tx-notes').value.trim()
+      };
+
+      if (id) {
+        const idx = appState.transactions.findIndex(x => x.id === id);
+        if (idx > -1) appState.transactions[idx] = data;
+        showToast('Transaction updated!');
+      } else {
+        appState.transactions.push(data);
+        showToast('Transaction added!');
+      }
+
+      saveState();
+      closeModal('tx-modal');
+      renderAll();
+    }
+
+    function deleteTransaction(id) {
+      appState.transactions = appState.transactions.filter(x => x.id !== id);
+      saveState();
+      showToast('Transaction deleted.', 'info');
+      renderAll();
+    }
+
+    function archiveTransaction(id) {
+      const t = appState.transactions.find(x => x.id === id);
+      if (!t) return;
+      t.archived = true;
+      saveState();
+      showToast('Expense moved to Archived.', 'info');
+      renderAll();
+    }
+
+    function restoreTransaction(id) {
+      const t = appState.transactions.find(x => x.id === id);
+      if (!t) return;
+      t.archived = false;
+      saveState();
+      showToast('Expense restored!');
+      renderAll();
+    }
+
+    // Export CSV
+    function exportCSV(allMonths = false) {
+      const mk = getMonthKey();
+      const rows = allMonths
+        ? appState.transactions
+        : appState.transactions.filter(t => t.date && t.date.startsWith(mk));
+
+      if (rows.length === 0) {
+        showToast('No transactions to export.', 'error');
+        return;
+      }
+
+      const headers = ['Date', 'Type', 'Title', 'Category', 'Amount (PHP)', 'Notes'];
+      const csvLines = [headers.join(',')];
+      rows.forEach(r => {
+        const vals = [r.date, r.type, r.title, r.category, r.amount, r.notes || '']
+          .map(v => `"${String(v).replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = allMonths ? 'lovely-transactions-all.csv' : `lovely-transactions-${mk}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV exported successfully!');
+    }
+
+    // ==================== DEBT TRACKER ====================
+    function renderDebts() {
+      const sortBy = document.getElementById('debt-sort').value;
+      const list = appState.debts.filter(d => !d.archived);
+
+      list.sort((a, b) => {
+        const progA = a.originalBalance > 0 ? (a.originalBalance - a.remainingBalance) / a.originalBalance : 0;
+        const progB = b.originalBalance > 0 ? (b.originalBalance - b.remainingBalance) / b.originalBalance : 0;
+        if (sortBy === 'due-asc') return a.dueDate.localeCompare(b.dueDate);
+        if (sortBy === 'balance-desc') return Number(b.remainingBalance) - Number(a.remainingBalance);
+        if (sortBy === 'balance-asc') return Number(a.remainingBalance) - Number(b.remainingBalance);
+        if (sortBy === 'name-asc') return a.name.localeCompare(b.name);
+        if (sortBy === 'progress-desc') return progB - progA;
+        return 0;
+      });
+
+      const activeCount = list.filter(d => Number(d.remainingBalance) > 0).length;
+      document.getElementById('debt-summary-pill').textContent = `${activeCount} active debt${activeCount === 1 ? '' : 's'}`;
+
+      const grid = document.getElementById('debts-grid');
+      const empty = document.getElementById('debts-empty-state');
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      grid.innerHTML = list.map(d => {
+        const st = getDebtStatus(d);
+        const orig = Number(d.originalBalance) || 0;
+        const rem = Number(d.remainingBalance) || 0;
+        const paid = Math.max(0, orig - rem);
+        const pct = orig > 0 ? Math.min(100, Math.round((paid / orig) * 100)) : 0;
+
+        return `
+          <div class="bg-white rounded-2xl p-5 shadow-soft border border-rose-100 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div>
+                  <h4 class="font-display font-bold text-base text-red-900">${escapeHTML(d.name)}</h4>
+                  <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 text-[11px] font-semibold">${escapeHTML(d.category)}</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap ${st.badge}">${st.label}</span>
+              </div>
+
+              <div class="mt-4 grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-xl bg-rose-50/60">
+                  <div class="text-slate-500 font-medium">Remaining</div>
+                  <div class="font-display font-bold text-base text-red-800">${formatPHP(rem)}</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50">
+                  <div class="text-slate-500 font-medium">Original</div>
+                  <div class="font-display font-bold text-base text-slate-700">${formatPHP(orig)}</div>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="mt-4">
+                <div class="flex items-center justify-between text-[11px] font-semibold mb-1">
+                  <span class="text-slate-500">Payoff Progress</span>
+                  <span class="text-red-700">${pct}% paid</span>
+                </div>
+                <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-500 ${pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-red-600 to-rose-400'}" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="mt-3 flex items-center justify-between text-xs text-slate-500">
+                <span>Due: <strong class="text-slate-700">${d.dueDate}</strong></span>
+                ${Number(d.minPayment) > 0 ? `<span>Min: <strong class="text-slate-700">${formatPHP(d.minPayment)}</strong></span>` : ''}
+              </div>
+              ${d.endDate ? `<p class="mt-1 text-[11px] font-medium text-rose-600">Until: ${d.endDate}</p>` : ''}
+              ${d.notes ? `<p class="mt-2 text-[11px] text-slate-400 italic">${escapeHTML(d.notes)}</p>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-rose-100 flex items-center justify-between gap-2">
+              ${rem > 0
+                ? `<button onclick="openPaymentModal('${d.id}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">Record Payment</button>`
+                : `<button onclick="archiveDebt('${d.id}')" class="flex-1 py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold text-center transition">Settled ✓ Archive</button>`
+              }
+              <button onclick="editDebt('${d.id}')" class="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-red-700 text-xs font-semibold" title="Edit">Edit</button>
+              <button onclick="deleteDebt('${d.id}')" class="p-2 rounded-xl bg-white border border-rose-200 hover:bg-red-50 text-slate-500 hover:text-red-700 text-xs font-semibold" title="Delete">Del</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function populateDebtCategoryDropdown(selected = '') {
+      const sel = document.getElementById('debt-category');
+      const cats = appState.categories.debt || ['Other'];
+      sel.innerHTML = cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('');
+      if (selected && cats.includes(selected)) sel.value = selected;
+    }
+
+    function openDebtModal() {
+      document.getElementById('debt-form').reset();
+      document.getElementById('debt-id').value = '';
+      document.getElementById('debt-modal-title').textContent = 'Add New Debt';
+      document.getElementById('debt-due').value = `${getMonthKey()}-28`;
+      populateDebtCategoryDropdown();
+      openModal('debt-modal');
+    }
+
+    function editDebt(id) {
+      const d = appState.debts.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('debt-id').value = d.id;
+      document.getElementById('debt-modal-title').textContent = 'Edit Debt';
+      document.getElementById('debt-name').value = d.name;
+      document.getElementById('debt-due').value = d.dueDate;
+      document.getElementById('debt-original').value = d.originalBalance;
+      document.getElementById('debt-remaining').value = d.remainingBalance;
+      document.getElementById('debt-min-payment').value = d.minPayment || '';
+      document.getElementById('debt-end-date').value = d.endDate || '';
+      document.getElementById('debt-notes').value = d.notes || '';
+      populateDebtCategoryDropdown(d.category);
+      openModal('debt-modal');
+    }
+
+    function saveDebt(e) {
+      e.preventDefault();
+      const id = document.getElementById('debt-id').value;
+      const existing = id ? appState.debts.find(x => x.id === id) : null;
+      const orig = parseFloat(document.getElementById('debt-original').value) || 0;
+      const rem = parseFloat(document.getElementById('debt-remaining').value) || 0;
+      const data = {
+        id: id || uid(),
+        name: document.getElementById('debt-name').value.trim(),
+        category: document.getElementById('debt-category').value,
+        dueDate: document.getElementById('debt-due').value,
+        endDate: document.getElementById('debt-end-date').value || null,
+        originalBalance: orig,
+        remainingBalance: Math.max(0, rem),
+        minPayment: parseFloat(document.getElementById('debt-min-payment').value) || 0,
+        notes: document.getElementById('debt-notes').value.trim(),
+        archived: existing ? !!existing.archived : false
+      };
+
+      if (id) {
+        const idx = appState.debts.findIndex(x => x.id === id);
+        if (idx > -1) appState.debts[idx] = data;
+        showToast('Debt updated!');
+      } else {
+        appState.debts.push(data);
+        showToast('Debt added!');
+      }
+
+      saveState();
+      closeModal('debt-modal');
+      renderAll();
+    }
+
+    function deleteDebt(id) {
+      appState.debts = appState.debts.filter(x => x.id !== id);
+      saveState();
+      showToast('Debt deleted.', 'info');
+      renderAll();
+    }
+
+    function archiveDebt(id) {
+      const d = appState.debts.find(x => x.id === id);
+      if (!d) return;
+      d.archived = true;
+      saveState();
+      showToast(`"${d.name}" moved to Archived.`, 'info');
+      renderAll();
+    }
+
+    function restoreDebt(id) {
+      const d = appState.debts.find(x => x.id === id);
+      if (!d) return;
+      d.archived = false;
+      saveState();
+      showToast(`"${d.name}" restored!`);
+      renderAll();
+    }
+
+    function renderArchived() {
+      const archDebts = appState.debts.filter(d => d.archived);
+      const debtEl = document.getElementById('archived-debts-list');
+      if (debtEl) {
+        debtEl.innerHTML = archDebts.length === 0
+          ? `<p class="text-xs text-slate-400 text-center py-6">No archived debts.</p>`
+          : archDebts.map(d => `
+            <div class="p-3.5 rounded-xl border border-rose-100 bg-rose-50/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-red-900 truncate">${escapeHTML(d.name)}</div>
+                <div class="text-[11px] text-slate-500">${escapeHTML(d.category)} • Orig: ${formatPHP(d.originalBalance)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button onclick="restoreDebt('${d.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Restore</button>
+                <button onclick="deleteDebt('${d.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-red-50 text-red-700 text-xs font-semibold">Del</button>
+              </div>
+            </div>
+          `).join('');
+      }
+
+      const archExp = appState.transactions.filter(t => t.archived && t.type === 'expense');
+      const expEl = document.getElementById('archived-expenses-list');
+      if (expEl) {
+        expEl.innerHTML = archExp.length === 0
+          ? `<p class="text-xs text-slate-400 text-center py-6">No archived expenses.</p>`
+          : archExp.map(t => `
+            <div class="p-3.5 rounded-xl border border-rose-100 bg-rose-50/40 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-slate-800 truncate">${escapeHTML(t.title)}</div>
+                <div class="text-[11px] text-slate-500">${t.date} • ${formatPHP(t.amount)}</div>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button onclick="restoreTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Restore</button>
+                <button onclick="deleteTransaction('${t.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-red-50 text-red-700 text-xs font-semibold">Del</button>
+              </div>
+            </div>
+          `).join('');
+      }
+    }
+
+    // Record Payment
+    function openPaymentModal(id) {
+      const d = appState.debts.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('pay-debt-id').value = d.id;
+      document.getElementById('pay-debt-name').textContent = d.name;
+      document.getElementById('pay-debt-rem').textContent = `Remaining: ${formatPHP(d.remainingBalance)}`;
+      document.getElementById('pay-amount').value = d.minPayment > 0 ? Math.min(d.minPayment, d.remainingBalance) : d.remainingBalance;
+      document.getElementById('pay-date').value = getTodayISO();
+      openModal('payment-modal');
+    }
+
+    function submitDebtPayment(e) {
+      e.preventDefault();
+      const id = document.getElementById('pay-debt-id').value;
+      const amt = parseFloat(document.getElementById('pay-amount').value) || 0;
+      const date = document.getElementById('pay-date').value;
+      const logExpense = document.getElementById('pay-log-expense').checked;
+
+      const debt = appState.debts.find(x => x.id === id);
+      if (!debt || amt <= 0) return;
+
+      debt.remainingBalance = Math.max(0, Number(debt.remainingBalance) - amt);
+
+      if (logExpense) {
+        appState.transactions.push({
+          id: uid(),
+          type: 'expense',
+          title: `Debt Payment: ${debt.name}`,
+          amount: amt,
+          date: date,
+          category: appState.categories.expense.includes('Bills & Utilities') ? 'Bills & Utilities' : (appState.categories.expense[0] || 'Other'),
+          notes: `Logged from Debt Tracker`
+        });
+      }
+
+      saveState();
+      closeModal('payment-modal');
+      closeModal('calendar-day-modal');
+      showToast(`Recorded ${formatPHP(amt)} payment for ${debt.name}!`);
+      renderAll();
+    }
+
+    // ==================== CALENDAR DUE DATES ====================
+    function getProjectedDebtDate(debt, monthKey, daysInMonth) {
+      if (!debt.dueDate) return null;
+      if (debt.dueDate.startsWith(monthKey)) return debt.dueDate;
+      if (debt.endDate && Number(debt.remainingBalance) > 0) {
+        const baseKey = debt.dueDate.slice(0, 7);
+        const endKey = debt.endDate.slice(0, 7);
+        if (monthKey > baseKey && monthKey <= endKey) {
+          const day = debt.dueDate.slice(8, 10) || '01';
+          const safeDay = String(Math.min(parseInt(day, 10), daysInMonth)).padStart(2, '0');
+          const candidate = `${monthKey}-${safeDay}`;
+          if (candidate <= debt.endDate) return candidate;
+        }
+      }
+      return null;
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const mk = getMonthKey();
+
+      const calDebts = [];
+      appState.debts.filter(d => !d.archived).forEach(d => {
+        const proj = getProjectedDebtDate(d, mk, daysInMonth);
+        if (proj) calDebts.push({ debt: d, date: proj });
+      });
+
+      let html = '';
+      // Blank leading cells
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="min-h-[82px] sm:min-h-[96px] rounded-xl bg-rose-50/30 border border-rose-50"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${mk}-${String(day).padStart(2, '0')}`;
+        const dayDebts = calDebts.filter(x => x.date === dateStr).map(x => x.debt);
+        const isToday = dateStr === getTodayISO();
+
+        const pills = dayDebts.map(d => {
+          const st = getDebtStatus(d);
+          return `<div class="px-1.5 py-0.5 rounded-md text-[10px] font-bold truncate ${st.pill}" title="${escapeHTML(d.name)} - ${formatPHP(d.remainingBalance)}">${escapeHTML(d.name)}</div>`;
+        }).join('');
+
+        html += `
+          <div onclick="openCalendarDay('${dateStr}')" class="min-h-[82px] sm:min-h-[96px] p-1.5 sm:p-2 rounded-xl border transition cursor-pointer flex flex-col gap-1 ${isToday ? 'border-red-500 bg-rose-50' : 'border-rose-100 bg-white hover:bg-rose-50/50'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold ${isToday ? 'text-red-700' : 'text-slate-600'}">${day}</span>
+              ${dayDebts.length > 0 ? `<span class="w-2 h-2 rounded-full bg-red-600"></span>` : ''}
+            </div>
+            <div class="flex flex-col gap-1 overflow-hidden">${pills}</div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    function openCalendarDay(dateStr) {
+      const mk = dateStr.slice(0, 7);
+      const [y, m] = mk.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const dayDebts = appState.debts.filter(d => !d.archived && getProjectedDebtDate(d, mk, daysInMonth) === dateStr);
+      document.getElementById('cal-modal-date').textContent = `Due Dates — ${dateStr}`;
+      const body = document.getElementById('cal-modal-body');
+
+      if (dayDebts.length === 0) {
+        body.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">No debts due on this date.</p>`;
+      } else {
+        body.innerHTML = dayDebts.map(d => {
+          const st = getDebtStatus(d);
+          return `
+            <div class="p-4 rounded-xl border border-rose-100 bg-rose-50/40 space-y-2">
+              <div class="flex items-center justify-between">
+                <div class="font-bold text-sm text-red-900">${escapeHTML(d.name)}</div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${st.badge}">${st.label}</span>
+              </div>
+              <div class="text-xs text-slate-600">Category: <strong>${escapeHTML(d.category)}</strong></div>
+              <div class="text-xs text-slate-600">Remaining: <strong class="text-red-800">${formatPHP(d.remainingBalance)}</strong></div>
+              ${Number(d.remainingBalance) > 0
+                ? `<button onclick="openPaymentModal('${d.id}')" class="mt-1 w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Record Payment</button>`
+                : ''
+              }
+            </div>
+          `;
+        }).join('');
+      }
+      openModal('calendar-day-modal');
+    }
+
+    // ==================== CATEGORY MANAGER ====================
+    function renderCategories() {
+      ['income', 'expense', 'debt'].forEach(type => {
+        const ul = document.getElementById(`cat-list-${type}`);
+        const cats = appState.categories[type] || [];
+        ul.innerHTML = cats.map((cat, idx) => `
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-rose-50/50 border border-rose-100 text-sm">
+            <span class="font-medium text-slate-800 truncate">${escapeHTML(cat)}</span>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="renameCategory('${type}', ${idx})" class="px-2 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-100 text-[11px] font-semibold text-red-700">Rename</button>
+              <button onclick="deleteCategory('${type}', ${idx})" class="px-2 py-1 rounded-lg bg-white border border-rose-200 hover:bg-red-50 text-[11px] font-semibold text-slate-500 hover:text-red-700">Del</button>
+            </div>
+          </li>
+        `).join('');
+      });
+    }
+
+    function addCategory(e, type) {
+      e.preventDefault();
+      const input = document.getElementById(`new-cat-${type}`);
+      const name = input.value.trim();
+      if (!name) return;
+      if (appState.categories[type].includes(name)) {
+        showToast('Category already exists.', 'error');
+        return;
+      }
+      appState.categories[type].push(name);
+      input.value = '';
+      saveState();
+      showToast(`Added "${name}" to ${type} categories.`);
+      renderAll();
+    }
+
+    function renameCategory(type, idx) {
+      const oldName = appState.categories[type][idx];
+      const newName = window.prompt(`Rename category "${oldName}" to:`, oldName);
+      if (!newName || newName.trim() === '' || newName.trim() === oldName) return;
+      const clean = newName.trim();
+      appState.categories[type][idx] = clean;
+
+      // Update existing records using this category
+      if (type === 'income' || type === 'expense') {
+        appState.transactions.forEach(t => { if (t.type === type && t.category === oldName) t.category = clean; });
+      } else if (type === 'debt') {
+        appState.debts.forEach(d => { if (d.category === oldName) d.category = clean; });
+      }
+
+      saveState();
+      showToast(`Renamed "${oldName}" to "${clean}".`);
+      renderAll();
+    }
+
+    function deleteCategory(type, idx) {
+      if (appState.categories[type].length <= 1) {
+        showToast('At least one category must remain.', 'error');
+        return;
+      }
+      const removed = appState.categories[type].splice(idx, 1)[0];
+      saveState();
+      showToast(`Removed category "${removed}".`, 'info');
+      renderAll();
+    }
+
+    // ==================== MONTH SYNC ====================
+    function openSyncModal() {
+      openModal('sync-modal');
+    }
+
+    function runMonthSync() {
+      const advanceDebts = document.getElementById('sync-opt-debts').checked;
+      let prevM = currentMonth - 1;
+      let prevY = currentYear;
+      if (prevM < 0) { prevM = 11; prevY--; }
+      const prevKey = getMonthKey(prevY, prevM);
+      const currKey = getMonthKey(currentYear, currentMonth);
+      let movedCount = 0;
+
+      if (advanceDebts) {
+        const maxDay = new Date(currentYear, currentMonth + 1, 0).getDate();
+        appState.debts.forEach(d => {
+          if (d.archived || Number(d.remainingBalance) <= 0) return;
+          if (d.dueDate.startsWith(prevKey)) {
+            if (d.endDate && currKey > d.endDate.slice(0, 7)) return;
+            const dayPart = d.dueDate.split('-')[2];
+            const safeDay = String(Math.min(parseInt(dayPart, 10), maxDay)).padStart(2, '0');
+            const nextDue = `${currKey}-${safeDay}`;
+            if (d.endDate && nextDue > d.endDate) return;
+            d.dueDate = nextDue;
+            movedCount++;
+          }
+        });
+      }
+
+      if (!appState.syncedMonths.includes(currKey)) appState.syncedMonths.push(currKey);
+      saveState();
+      closeModal('sync-modal');
+      showToast(`Synced to ${getMonthLabel()}! ${movedCount > 0 ? `Moved ${movedCount} unpaid debt due date(s) forward.` : 'Categories are ready.'}`);
+      renderAll();
+    }
+
+    // ==================== BACKUP / RESTORE ====================
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `lovely-budget-backup-${getTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON Backup downloaded!');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.categories || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.debts)) {
+            throw new Error('Invalid backup format');
+          }
+          appState = parsed;
+          saveState();
+          renderAll();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetDemoData() {
+      appState = createDemoData();
+      saveState();
+      currentYear = 2026;
+      currentMonth = 11;
+      renderAll();
+      showToast('Demo data has been reset!', 'info');
+    }
+
+    // Utility: Escape HTML to prevent XSS
+    function escapeHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // Event Listeners & Boot
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('sidebar-nav').classList.toggle('hidden');
+      });
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
